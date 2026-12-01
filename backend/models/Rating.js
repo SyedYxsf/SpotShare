@@ -1,24 +1,29 @@
 import mongoose from "mongoose"
 
-const ratingSchema = new mongoose.Schema({
-    userId: {
+const ratingSchema = new mongoose.Schema(
+{
+    userId: 
+    {
         type: mongoose.Schema.Types.ObjectId,
         ref: "users",
         required: true
     },
-    placeId: {
+    placeId: 
+    {
         type: mongoose.Schema.Types.ObjectId,
         ref: "places",
         required: true
     },
-    rating: {
+    rating: 
+    {
         type: Number,
         required: true,
         min: 1,
         max: 5,
         validate: Number.isInteger
     }
-}, {timestamps: true})
+}, {timestamps: true}
+)
 
 ratingSchema.index({userId: 1, placeId: 1}, {unique: true})
 

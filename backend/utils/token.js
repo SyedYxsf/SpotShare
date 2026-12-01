@@ -4,7 +4,7 @@ dotenv.config()
 
 async function tokenize(payload){
     try {
-        let token = jwt.sign(payload, process.env.SECRET_KEY, {expiresIn: "7d"})
+        let token = jwt.sign(payload, process.env.JWT_SECRET, {expiresIn: "7d"})
         return token
     } catch (error) {
         console.log(error);

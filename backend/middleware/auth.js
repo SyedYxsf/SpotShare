@@ -1,26 +1,30 @@
 import jwt from "jsonwebtoken"
-import dotenv from "dotenv"
-dotenv.config()
 
-const authMiddleware = async (req,res,next) =>{
+const authMiddleware = (req, res, next) => {
     try {
-        const token = req.headers.authorization?.split(' ')[1]
+        const token = req.headers.authorization?.split(" ")[1]
 
-        if(!token){
-            return res.status(401).json
-            (
-                {
-                    "msg" : "No token passed"
-                }
-            )
+        if (!token) {
+            return res.status(401).json({
+                msg: "Please login first"
+            })
         }
 
-        const decode = await jwt.verify(token, process.env.SECRET_KEY)
-        req.user = decode
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        )
+
+        req.user = decoded
+
         next()
+
     } catch (error) {
-        console.log(error);
-        
+        console.log("Authentication error:", error.message)
+
+        return res.status(401).json({
+            msg: "Invalid or expired token"
+        })
     }
 }
 
