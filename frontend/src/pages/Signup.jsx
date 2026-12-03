@@ -3,6 +3,11 @@ import {Link, useNavigate, Navigate} from "react-router"
 import {useAuth} from "../context/AuthContext"
 import api from "../utils/api"
 
+// Red asterisk shown next to required field labels
+const RequiredStar = () => (
+    <span className="text-red-600 ml-0.5" aria-hidden="true">*</span>
+)
+
 const Signup = () => {
     const navigate = useNavigate()
     const {isAuthenticated} = useAuth()
@@ -15,6 +20,7 @@ const Signup = () => {
     const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
+    const [photoError, setPhotoError] = useState("")
 
     useEffect(() => {
         if (!profileImage) {
@@ -35,6 +41,7 @@ const Signup = () => {
         if (!file) return
 
         setError("")
+        setPhotoError("")
 
         const allowedTypes = [
             "image/jpeg",
@@ -43,14 +50,14 @@ const Signup = () => {
         ]
 
         if (!allowedTypes.includes(file.type)) {
-            setError("Only JPG, PNG and WEBP images are allowed")
+            setPhotoError("Only JPG, PNG and WEBP images are allowed")
             setProfileImage(null)
             e.target.value = ""
             return
         }
 
         if (file.size > 5 * 1024 * 1024) {
-            setError("Image size must be below 5 MB")
+            setPhotoError("Image size must be below 5 MB")
             setProfileImage(null)
             e.target.value = ""
             return
@@ -63,8 +70,14 @@ const Signup = () => {
         e.preventDefault()
 
         setError("")
+        setPhotoError("")
 
-        if (!name.trim() || !email.trim() || !password || !profileImage) {
+        if (!profileImage) {
+            setPhotoError("Profile photo is required")
+            return
+        }
+
+        if (!name.trim() || !email.trim() || !password) {
             setError("All fields are required")
             return
         }
@@ -130,7 +143,11 @@ const Signup = () => {
 
                     <div className="flex flex-col items-center gap-3">
 
-                        <div className="w-24 h-24 rounded-full bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center">
+                        <div
+                            className={`w-24 h-24 rounded-full bg-gray-100 border overflow-hidden flex items-center justify-center ${
+                                photoError ? "border-red-500" : "border-gray-200"
+                            }`}
+                        >
 
                             {preview ? (
                                 <img
@@ -158,6 +175,7 @@ const Signup = () => {
                         <label className="text-sm font-medium text-green-700 cursor-pointer">
 
                             {profileImage ? "Change photo" : "Upload profile photo"}
+                            {!profileImage && <RequiredStar />}
 
                             <input
                                 type="file"
@@ -165,6 +183,7 @@ const Signup = () => {
                                 onChange={handleImage}
                                 className="hidden"
                                 disabled={loading}
+                                aria-required="true"
                             />
 
                         </label>
@@ -173,13 +192,19 @@ const Signup = () => {
                             JPG, PNG or WEBP. Maximum 5 MB.
                         </p>
 
+                        {photoError && (
+                            <p role="alert" className="text-sm text-red-600">
+                                {photoError}
+                            </p>
+                        )}
+
                     </div>
 
                     {/* Full Name */}
 
                     <div>
                         <label htmlFor="name" className="block text-sm font-medium mb-2">
-                            Full name
+                            Full name <RequiredStar />
                         </label>
 
                         <input
@@ -198,7 +223,7 @@ const Signup = () => {
 
                     <div>
                         <label htmlFor="email" className="block text-sm font-medium mb-2">
-                            Email
+                            Email <RequiredStar />
                         </label>
 
                         <input
@@ -217,7 +242,7 @@ const Signup = () => {
 
                     <div>
                         <label htmlFor="password" className="block text-sm font-medium mb-2">
-                            Password
+                            Password <RequiredStar />
                         </label>
 
                         <div className="relative">
