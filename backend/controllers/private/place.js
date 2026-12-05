@@ -1,54 +1,59 @@
 import express from "express"
 import mongoose from "mongoose"
 import placeModel from "../../models/Place.js"
-import upload from "../../middleware/upload.js"
-import deleteImage from "../../utils/deleteImage.js"
 import ratingModel from "../../models/Rating.js"
-import path from "path"
+import upload from "../../middleware/upload.js"
+import uploadImage from "../../utils/uploadImage.js"
+import deleteImage from "../../utils/deleteImage.js"
 
 const router = express.Router()
 
 // Add place
 router.post("/", upload.single("image"), async (req, res) => {
+    let image = null
+
     try {
-        const {
-            title,
-            description,
-            address
-        } = req.body
+        const {title, description, address} = req.body
 
         if (
-            !title ||
-            !description ||
-            !address ||
+            !title?.trim() ||
+            !description?.trim() ||
+            !address?.trim() ||
             !req.file
         ) {
-            await deleteImage(req.file?.path)
-
             return res.status(400).json({
                 msg: "All fields are required"
             })
         }
 
-        const image = `/uploads/places/${req.file.filename}`
+        const result = await uploadImage(
+            req.file.buffer,
+            "places"
+        )
+
+        image = result.secure_url
 
         const place = await placeModel.create({
             userId: req.user.userId,
-            title,
-            description,
-            address,
+            title: title.trim(),
+            description: description.trim(),
+            address: address.trim(),
             image
         })
 
-        res.status(201).json({
+        return res.status(201).json({
             msg: "Place added successfully",
             place
         })
 
     } catch (error) {
-        await deleteImage(req.file?.path)
+        if (image) {
+            await deleteImage(image)
+        }
 
-        res.status(error.name === "ValidationError" ? 400 : 500).json({
+        console.error("Add place error:", error.message)
+
+        return res.status(500).json({
             msg: "Unable to add place"
         })
     }
@@ -102,6 +107,8 @@ router.patch("/:placeId", async (req, res) => {
         })
 
     } catch (error) {
+        console.error("Edit place error:", error.message)
+
         return res.status(error.name === "ValidationError" ? 400 : 500).json({
             msg: "Unable to update place"
         })
@@ -137,18 +144,16 @@ router.delete("/:placeId", async (req, res) => {
 
         await ratingModel.deleteMany({placeId})
 
-        if (place.image.startsWith("/uploads/places/")) {
-            await deleteImage(
-                path.join("uploads", "places", path.basename(place.image))
-            )
-        }
+        await deleteImage(place.image)
 
-        res.status(200).json({
+        return res.status(200).json({
             msg: "Place deleted successfully"
         })
 
     } catch (error) {
-        res.status(500).json({
+        console.error("Delete place error:", error.message)
+
+        return res.status(500).json({
             msg: "Unable to delete place"
         })
     }

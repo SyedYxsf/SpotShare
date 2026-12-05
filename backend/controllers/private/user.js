@@ -1,18 +1,19 @@
 import express from "express"
-import path from "path"
 import userModel from "../../models/User.js"
 import upload from "../../middleware/upload.js"
+import uploadImage from "../../utils/uploadImage.js"
 import deleteImage from "../../utils/deleteImage.js"
 
 const router = express.Router()
 
+// Update profile
 router.patch("/profile", upload.single("profileImage"), async (req, res) => {
+    let newImage = null
+
     try {
         const {name} = req.body
 
         if (typeof name !== "string" || !name.trim()) {
-            await deleteImage(req.file?.path)
-
             return res.status(400).json({
                 msg: "Name is required"
             })
@@ -21,8 +22,6 @@ router.patch("/profile", upload.single("profileImage"), async (req, res) => {
         const user = await userModel.findById(req.user.userId)
 
         if (!user) {
-            await deleteImage(req.file?.path)
-
             return res.status(404).json({
                 msg: "User not found"
             })
@@ -33,15 +32,20 @@ router.patch("/profile", upload.single("profileImage"), async (req, res) => {
         user.name = name.trim()
 
         if (req.file) {
-            user.profileImage = `/uploads/profiles/${req.file.filename}`
+            const result = await uploadImage(
+                req.file.buffer,
+                "profiles"
+            )
+
+            newImage = result.secure_url
+
+            user.profileImage = newImage
         }
 
         await user.save()
 
-        if (req.file && oldImage?.startsWith("/uploads/profiles/")) {
-            await deleteImage(
-                path.join("uploads", "profiles", path.basename(oldImage))
-            )
+        if (newImage) {
+            await deleteImage(oldImage)
         }
 
         return res.status(200).json({
@@ -55,7 +59,11 @@ router.patch("/profile", upload.single("profileImage"), async (req, res) => {
         })
 
     } catch (error) {
-        await deleteImage(req.file?.path)
+        if (newImage) {
+            await deleteImage(newImage)
+        }
+
+        console.error("Profile update error:", error.message)
 
         return res.status(500).json({
             msg: "Unable to update profile"

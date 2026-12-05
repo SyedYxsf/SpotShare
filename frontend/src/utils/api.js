@@ -1,27 +1,36 @@
 import axios from "axios"
 
-export const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000"
+const BASE_URL = (
+    import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "")
 
 const api = axios.create({
-    baseURL: `${BASE_URL}/api`
+    baseURL: `${BASE_URL}/api`,
+    timeout: 120000
 })
 
-api.interceptors.request.use((config) => {
-    const token = localStorage.getItem("token")
+// Request interceptor
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem("token")
 
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`
+        }
+
+        return config
+    },
+    (error) => {
+        return Promise.reject(error)
     }
+)
 
-    return config
-})
-
+// Response interceptor
 api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (
             error.response?.status === 401 &&
-            error.config?.headers?.Authorization &&
             !error.config?.url?.includes("/users/login")
         ) {
             localStorage.removeItem("token")
@@ -34,14 +43,18 @@ api.interceptors.response.use(
     }
 )
 
-export const getImageUrl = (image) => {
-    if (!image) return ""
+// Get image URL
+export const getImageUrl = (imagePath) => {
+    if (!imagePath) return ""
 
-    if (image.startsWith("http://") || image.startsWith("https://")) {
-        return image
+    if (
+        imagePath.startsWith("https://") ||
+        imagePath.startsWith("http://")
+    ) {
+        return imagePath
     }
 
-    return `${BASE_URL}${image}`
+    return `${BASE_URL}${imagePath}`
 }
 
 export default api
